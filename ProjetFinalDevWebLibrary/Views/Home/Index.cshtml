@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+}
+
+<section class="hero">
+    <div class="hero-glow hero-glow-1"></div>
+    <div class="hero-glow hero-glow-2"></div>
+
+    <div class="container position-relative">
+        <span class="hero-badge">Your digital library</span>
+        <h1 class="hero-title">
+            Welcome to <span class="gradient-text">SmartLibrary</span>
+        </h1>
+        <p class="hero-subtitle">
+            Browse the catalog, borrow and reserve books, and manage your
+            library card, all in one place.
+        </p>
+
+        <div class="hero-actions">
+            <a class="btn btn-glow btn-lg" asp-controller="Books" asp-action="Index">Browse books</a>
+            <a class="btn btn-ghost btn-lg" asp-controller="Account" asp-action="Login">Log in</a>
+        </div>
+    </div>
+</section>
+
+<section class="features">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">📚</div>
+                    <h3>Explore the catalog</h3>
+                    <p>Search books by title, author or category and see what is available right now.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">🔖</div>
+                    <h3>Borrow &amp; reserve</h3>
+                    <p>Take a book home or reserve one that is currently out. Track every due date.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">💳</div>
+                    <h3>Manage your card</h3>
+                    <p>Check your balance, review fines and make payments from your library card.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
