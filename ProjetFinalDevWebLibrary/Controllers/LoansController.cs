@@ -23,9 +23,16 @@ namespace ProjetFinalDevWebLibrary.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Borrow(int id)
         {
+            //verification que la carte library existe et est active
             var libraryCard = await context.LibraryCards.FindAsync(1);
+            if (libraryCard == null || libraryCard.IsActive == false)
+            {
+               throw new Exception("Library card not found");
+            }
+
+            //verifier nbr de livre deja emprunté et le solde de la carte
             var nbrActiveLoans = await context.Loans.CountAsync(l => l.Status == Models.Loan.LoanStatus.Active);
-            if(nbrActiveLoans >= 10 && libraryCard.Balance == 0m && libraryCard.IsActive == true)
+            if(nbrActiveLoans >= 10 && libraryCard.Balance != 0m)
             {
                 return StatusCode(409, "You can only borrow 10 books at the same time :(");
             }
