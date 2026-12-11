@@ -10,10 +10,6 @@
 
         public Book? Book { get; set; }
 
-        public string MemberId { get; set; } = string.Empty;
-
-        public ApplicationUser? Member { get; set; }
-
         public DateTime BorrowDate { get; set; } = DateTime.Now;
         public DateTime DueDate { get; set; }
         public DateTime? ReturnDate { get; set; }

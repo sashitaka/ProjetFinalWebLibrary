@@ -6,9 +6,6 @@ namespace ProjetFinalDevWebLibrary.Models
     {
         public int LibraryCardId { get; set; }
 
-        public string MemberId { get; set; } = string.Empty;
-        public ApplicationUser? Member { get; set; }
-
         [Column(TypeName = "decimal(18,2)")]
         public decimal Balance { get; set; }
 

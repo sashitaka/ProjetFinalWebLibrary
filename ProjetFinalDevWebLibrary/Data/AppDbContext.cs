@@ -4,7 +4,7 @@ using ProjetFinalDevWebLibrary.Models;
 
 namespace ProjetFinalDevWebLibrary.Data
 {
-    public class AppDbContext : IdentityDbContext<ApplicationUser>
+    public class AppDbContext : DbContext
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
@@ -24,15 +24,12 @@ namespace ProjetFinalDevWebLibrary.Data
                 .WithMany(c => c.Fines)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Entity<Loan>()
-                .HasOne(l => l.Member)
-                .WithMany(u => u.Loans)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            builder.Entity<Reservation>()
-                .HasOne(r => r.Member)
-                .WithMany(u => u.Reservations)
-                .OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<LibraryCard>().HasData(new LibraryCard
+            {
+                LibraryCardId = 1,
+                Balance = 0m,
+                IsActive = true
+            });
         }
     }
 }

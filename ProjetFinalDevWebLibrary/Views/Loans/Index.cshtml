@@ -1,0 +1,122 @@
+﻿@using ProjetFinalDevWebLibrary.Models
+@model IEnumerable<Loan>
+
+@{
+    ViewData["Title"] = "My Loans";
+}
+
+<section class="page-header">
+    <div class="container">
+        <h1 class="page-title">My <span class="gradient-text">Loans</span></h1>
+        <p class="page-subtitle">Books you currently have borrowed.</p>
+    </div>
+</section>
+
+<section class="books-section">
+    <div class="container">
+        <p class="results-count" id="loansCount">
+            <span id="loansNumber">@Model.Count()</span>
+            <span id="loansLabel">@(Model.Count() == 1 ? "book" : "books")</span> borrowed
+        </p>
+
+        <div class="empty-state @(Model.Any() ? "d-none" : "")" id="loansEmpty">
+            <div class="empty-icon">📖</div>
+            <h3>No borrowed books</h3>
+            <p>Head to the catalog and borrow something to read.</p>
+            <a asp-controller="Books" asp-action="Index" class="btn btn-glow">Browse books</a>
+        </div>
+
+        <div class="d-flex flex-column gap-3" id="loansList">
+            @foreach (var loan in Model)
+            {
+                var daysLeft = (loan.DueDate.Date - DateTime.Today).Days;
+                var overdue = daysLeft < 0;
+
+                <div class="loan-card" data-loan-id="@loan.LoanId">
+                    <div class="loan-main">
+                        <div class="book-card-top">
+                            <span class="book-category">@(string.IsNullOrWhiteSpace(loan.Book?.Category) ? "Uncategorized" : loan.Book!.Category)</span>
+                            @if (overdue)
+                            {
+                                <span class="status-badge status-lost">Overdue</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge status-borrowed">Borrowed</span>
+                            }
+                        </div>
+                        <h3 class="book-title mb-1">@loan.Book?.Title</h3>
+                        <p class="book-author mb-0">by @loan.Book?.Author</p>
+                    </div>
+
+                    <div class="loan-info">
+                        <div class="loan-info-item">
+                            <span class="loan-label">Borrowed</span>
+                            <span>@loan.BorrowDate.ToString("MMM dd, yyyy")</span>
+                        </div>
+                        <div class="loan-info-item">
+                            <span class="loan-label">Due</span>
+                            <span>@loan.DueDate.ToString("MMM dd, yyyy")</span>
+                        </div>
+                        <div class="loan-info-item">
+                            <span class="loan-label">Time left</span>
+                            @if (overdue)
+                            {
+                                <span class="text-danger-soft">@(-daysLeft) @(-daysLeft == 1 ? "day" : "days") overdue</span>
+                            }
+                            else if (daysLeft == 0)
+                            {
+                                <span class="text-warning-soft">Due today</span>
+                            }
+                            else
+                            {
+                                <span>@daysLeft @(daysLeft == 1 ? "day" : "days")</span>
+                            }
+                        </div>
+                    </div>
+
+                    <form asp-controller="Loans" asp-action="ReturnBook" asp-route-id="@loan.LoanId"
+                          method="post" class="return-form">
+                        <button type="submit" class="btn btn-ghost return-btn">Return book</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.return-form').forEach(form => {
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const btn = form.querySelector('button');
+                btn.disabled = true;
+                btn.textContent = 'Returning...';
+
+                try {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    if (!res.ok) throw new Error();
+
+                    const card = form.closest('.loan-card');
+                    card.classList.add('loan-card-leaving');
+                    setTimeout(() => {
+                        card.remove();
+                        const left = document.querySelectorAll('.loan-card').length;
+                        document.getElementById('loansNumber').textContent = left;
+                        document.getElementById('loansLabel').textContent = left === 1 ? 'book' : 'books';
+                        if (left === 0) document.getElementById('loansEmpty').classList.remove('d-none');
+                    }, 350);
+                } catch {
+                    btn.disabled = false;
+                    btn.textContent = 'Return book';
+                    alert('Could not return this book. Please try again.');
+                }
+            });
+        });
+    </script>
+}

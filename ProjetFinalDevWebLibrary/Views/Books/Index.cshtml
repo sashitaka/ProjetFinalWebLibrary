@@ -13,6 +13,8 @@
         Book.BookStatus.Lost => "status-lost",
         _ => ""
     };
+
+    
 }
 
 <section class="page-header">
@@ -75,6 +77,18 @@
                                 <span class="book-price">@book.Price.ToString("C")</span>
                                 <span class="book-id">#@book.BookId</span>
                             </div>
+
+                            @if (book.Status == Book.BookStatus.Available)
+                            {
+                                <form asp-controller="Loans" asp-action="Borrow" asp-route-id="@book.BookId"
+                                      method="post" class="borrow-form">
+                                    <button type="submit" class="btn btn-glow book-btn">Borrow</button>
+                                </form>
+                            }
+                            else if (book.Status == Book.BookStatus.Borrowed)
+                            {
+                                <button type="button" class="btn book-btn btn-borrowed" disabled>Borrowed</button>
+                            }
                         </div>
                     </div>
                 }
@@ -82,3 +96,46 @@
         }
     </div>
 </section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.borrow-form').forEach(form => {
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const btn = form.querySelector('button');
+                btn.disabled = true;
+
+                try {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (!res.ok)
+                    {
+                        if(res.status === 409)
+                        {
+                            await res.text();
+                        } 
+                        else
+                        {
+                            throw new Error();
+                        }
+                    }
+
+                    btn.textContent = 'Borrowed';
+                    btn.classList.remove('btn-glow');
+                    btn.classList.add('btn-borrowed');
+
+                    const badge = form.closest('.book-card').querySelector('.status-badge');
+                    badge.textContent = 'Borrowed';
+                    badge.className = 'status-badge status-borrowed';
+                } catch {
+                    btn.disabled = false;
+                    alert('Could not borrow this book. Please try again.');
+                }
+            });
+        });
+    </script>
+}
