@@ -21,5 +21,7 @@ namespace ProjetFinalDevWebLibrary.Controllers
             var allBooks = await query.ToListAsync();
             return View(allBooks);
         }
+
+      
     }
 }

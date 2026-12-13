@@ -38,11 +38,11 @@
                             <span class="book-category">@(string.IsNullOrWhiteSpace(loan.Book?.Category) ? "Uncategorized" : loan.Book!.Category)</span>
                             @if (overdue)
                             {
-                                <span class="status-badge status-lost">Overdue</span>
+                                <span class="status-badge status-lost loan-badge">Overdue</span>
                             }
                             else
                             {
-                                <span class="status-badge status-borrowed">Borrowed</span>
+                                <span class="status-badge status-borrowed loan-badge">Borrowed</span>
                             }
                         </div>
                         <h3 class="book-title mb-1">@loan.Book?.Title</h3>
@@ -56,29 +56,35 @@
                         </div>
                         <div class="loan-info-item">
                             <span class="loan-label">Due</span>
-                            <span>@loan.DueDate.ToString("MMM dd, yyyy")</span>
+                            <span class="due-value">@loan.DueDate.ToString("MMM dd, yyyy")</span>
                         </div>
                         <div class="loan-info-item">
                             <span class="loan-label">Time left</span>
                             @if (overdue)
                             {
-                                <span class="text-danger-soft">@(-daysLeft) @(-daysLeft == 1 ? "day" : "days") overdue</span>
+                                <span class="time-left text-danger-soft">@(-daysLeft) @(-daysLeft == 1 ? "day" : "days") overdue</span>
                             }
                             else if (daysLeft == 0)
                             {
-                                <span class="text-warning-soft">Due today</span>
+                                <span class="time-left text-warning-soft">Due today</span>
                             }
                             else
                             {
-                                <span>@daysLeft @(daysLeft == 1 ? "day" : "days")</span>
+                                <span class="time-left">@daysLeft @(daysLeft == 1 ? "day" : "days")</span>
                             }
                         </div>
                     </div>
 
-                    <form asp-controller="Loans" asp-action="ReturnBook" asp-route-id="@loan.LoanId"
-                          method="post" class="return-form">
-                        <button type="submit" class="btn btn-ghost return-btn">Return book</button>
-                    </form>
+                    <div class="loan-actions">
+                        <form asp-controller="Loans" asp-action="Renew" asp-route-id="@loan.LoanId"
+                              method="post" class="renew-form">
+                            <button type="submit" class="btn btn-glow renew-btn">Renew loan</button>
+                        </form>
+                        <form asp-controller="Loans" asp-action="ReturnBook" asp-route-id="@loan.LoanId"
+                              method="post" class="return-form">
+                            <button type="submit" class="btn btn-ghost return-btn">Return book</button>
+                        </form>
+                    </div>
                 </div>
             }
         </div>
@@ -87,10 +93,12 @@
 
 @section Scripts {
     <script>
-        document.querySelectorAll('.return-form').forEach(form => {
-            form.addEventListener('submit', async function(e) {
+        // ---------- Return ----------
+        document.querySelectorAll('form.return-form').forEach(form => {
+            form.addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const btn = form.querySelector('button');
+                if (!btn) return;
                 btn.disabled = true;
                 btn.textContent = 'Returning...';
 
@@ -103,11 +111,12 @@
                     if (!res.ok) throw new Error();
 
                     const card = form.closest('.loan-card');
+                    if (!card) return;
                     card.classList.add('loan-card-leaving');
                     setTimeout(() => {
                         card.remove();
                         const left = document.querySelectorAll('.loan-card').length;
-                        document.getElementById('loansNumber').textContent = left;
+                        document.getElementById('loansNumber').textContent = String(left);
                         document.getElementById('loansLabel').textContent = left === 1 ? 'book' : 'books';
                         if (left === 0) document.getElementById('loansEmpty').classList.remove('d-none');
                     }, 350);
@@ -115,6 +124,70 @@
                     btn.disabled = false;
                     btn.textContent = 'Return book';
                     alert('Could not return this book. Please try again.');
+                }
+            });
+        });
+
+        // ---------- Renew ----------
+        document.querySelectorAll('form.renew-form').forEach(form => {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const btn = form.querySelector('button');
+                if (!btn) return;
+                btn.disabled = true;
+
+                let message = 'Could not renew this loan. Please try again.';
+
+
+                try {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    
+                    if (!res.ok) {
+                        if (res.status === 409) message = await res.text();
+                        throw new Error();
+                    }
+
+                    const data = await res.json();
+                    const card = form.closest('.loan-card');
+                    if (!card) return;
+
+                    const due = card.querySelector('.due-value');
+                    if (due) due.textContent = data.dueDate;
+
+                    const timeLeft = card.querySelector('.time-left');
+                    if (timeLeft) {
+                        const d = data.daysLeft;
+                        if (d < 0) {
+                            timeLeft.textContent = (-d) + (-d === 1 ? ' day' : ' days') + ' overdue';
+                            timeLeft.className = 'time-left text-danger-soft';
+                        } else if (d === 0) {
+                            timeLeft.textContent = 'Due today';
+                            timeLeft.className = 'time-left text-warning-soft';
+                        } else {
+                            timeLeft.textContent = d + (d === 1 ? ' day' : ' days');
+                            timeLeft.className = 'time-left';
+                        }
+                    }
+
+                    const badge = card.querySelector('.loan-badge');
+                    if (badge) {
+                        if (data.daysLeft < 0) {
+                            badge.textContent = 'Overdue';
+                            badge.className = 'status-badge status-lost loan-badge';
+                        } else {
+                            badge.textContent = 'Borrowed';
+                            badge.className = 'status-badge status-borrowed loan-badge';
+                        }
+                    }
+
+                    btn.disabled = false;
+                } catch {
+                    btn.disabled = false;
+                    alert(message);
                 }
             });
         });

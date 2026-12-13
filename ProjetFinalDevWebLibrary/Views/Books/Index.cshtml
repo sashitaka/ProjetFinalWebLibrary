@@ -10,7 +10,6 @@
         Book.BookStatus.Available => "status-available",
         Book.BookStatus.Borrowed => "status-borrowed",
         Book.BookStatus.Reserved => "status-reserved",
-        Book.BookStatus.Lost => "status-lost",
         _ => ""
     };
 
@@ -78,7 +77,7 @@
                                 <span class="book-id">#@book.BookId</span>
                             </div>
 
-                            @if (book.Status == Book.BookStatus.Available)
+                            @if (book.Status == Book.BookStatus.Available || book.Status == Book.BookStatus.Reserved)
                             {
                                 <form asp-controller="Loans" asp-action="Borrow" asp-route-id="@book.BookId"
                                       method="post" class="borrow-form">
@@ -88,6 +87,9 @@
                             else if (book.Status == Book.BookStatus.Borrowed)
                             {
                                 <button type="button" class="btn book-btn btn-borrowed" disabled>Borrowed</button>
+                                <form asp-controller="Reservations" asp-action="Reserve" asp-route-id="@book.BookId" method="post">
+                                    <button type="submit" class="btn btn-ghost book-btn">Reserve</button>
+                                </form>
                             }
                         </div>
                     </div>
@@ -97,6 +99,7 @@
     </div>
 </section>
 
+
 @section Scripts {
     <script>
         document.querySelectorAll('.borrow-form').forEach(form => {
@@ -104,6 +107,8 @@
                 e.preventDefault();
                 const btn = form.querySelector('button');
                 btn.disabled = true;
+
+                let message = 'Error pour emprunter ce livre, veuillez réessayer.';
 
                 try {
                     const res = await fetch(form.action, {
@@ -114,14 +119,12 @@
 
                     if (!res.ok)
                     {
-                        if(res.status === 409)
+                        if (res.status === 409)
                         {
-                            await res.text();
-                        } 
-                        else
-                        {
-                            throw new Error();
+                            message = await res.text();
                         }
+
+                        throw new Error();
                     }
 
                     btn.textContent = 'Borrowed';
@@ -133,7 +136,7 @@
                     badge.className = 'status-badge status-borrowed';
                 } catch {
                     btn.disabled = false;
-                    alert('Could not borrow this book. Please try again.');
+                    alert(message);
                 }
             });
         });

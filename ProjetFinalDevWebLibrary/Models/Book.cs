@@ -5,7 +5,7 @@ namespace ProjetFinalDevWebLibrary.Models
 {
     public class Book
     {
-        public enum BookStatus { Available, Borrowed, Reserved, Lost }
+        public enum BookStatus { Available, Borrowed, Reserved }
 
         public int BookId { get; set; }
 

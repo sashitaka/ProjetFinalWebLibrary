@@ -2,7 +2,7 @@
 {
     public class Reservation
     {
-        public enum ReservationStatus { Pending, Fulfilled, Cancelled }
+        public enum ReservationStatus { Pending, Completed, Cancelled }
 
         public int ReservationId { get; set; }
 
