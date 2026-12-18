@@ -45,12 +45,16 @@
                             <a class="nav-link @Active("Reservations")" asp-controller="Reservations" asp-action="Index">My Reservations</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @Active("LibraryCards")" asp-controller="LibraryCards" asp-action="Index">Membership</a>
+                            <a class="nav-link @Active("LibraryCards")" asp-controller="LibraryCards" asp-action="Index">Library Card</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @Active("Fines")" asp-controller="Fines" asp-action="Index">Fines</a>
+                            <a class="nav-link @Active("Payments")" asp-controller="Payments" asp-action="Index">Payment</a>
                         </li>
                     </ul>
+
+                    <div class="d-flex nav-actions">
+                        <a class="btn btn-glow" asp-controller="Books" asp-action="Create">Add Book</a>
+                    </div>
 
                 </div>
             </div>

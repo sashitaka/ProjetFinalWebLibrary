@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using ProjetFinalDevWebLibrary.Data;
-using ProjetFinalDevWebLibrary.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,19 +12,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
-
-//quand un pc run le program pour la premiere fois ca va creer la structure de la DB et ajouter la seule et unique library card
+//se code va run le dbseeder class dans Data qui va creer la DB au lancement
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-    db.Database.Migrate();   // creates the database and tables if they don't exist
-
-    if (!db.LibraryCards.Any())
-    {
-        db.LibraryCards.Add(new LibraryCard { Balance = 0m, IsActive = true });
-        db.SaveChanges();
-    }
+    DbSeeder.Initialize(db);
 }
 
 // Configure the HTTP request pipeline.

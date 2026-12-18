@@ -91,6 +91,15 @@
                                     <button type="submit" class="btn btn-ghost book-btn">Reserve</button>
                                 </form>
                             }
+
+                            @if (book.Status == Book.BookStatus.Available)
+                            {
+                                <button type="button" class="btn btn-delete book-btn"
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                        data-book-id="@book.BookId" data-book-title="@book.Title">
+                                    Delete
+                                </button>
+                            }
                         </div>
                     </div>
                 }
@@ -98,6 +107,28 @@
         }
     </div>
 </section>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content confirm-modal">
+            <div class="modal-body text-center">
+                <div class="feature-icon mx-auto">🗑️</div>
+                <h4 class="confirm-title">Delete this book?</h4>
+                <p class="confirm-text">
+                    <strong id="deleteBookTitle"></strong> will be removed from the catalog.
+                    This can't be undone.
+                </p>
+
+                <form id="deleteForm" asp-controller="Books" asp-action="Delete" asp-route-id="0" method="post">
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">No</button>
+                        <button type="submit" class="btn btn-danger-glow">Yes, delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 
 @section Scripts {
@@ -131,6 +162,9 @@
                     btn.classList.remove('btn-glow');
                     btn.classList.add('btn-borrowed');
 
+                    const del = form.closest('.book-card').querySelector('.btn-delete');
+                    if (del) del.remove();
+
                     const badge = form.closest('.book-card').querySelector('.status-badge');
                     badge.textContent = 'Borrowed';
                     badge.className = 'status-badge status-borrowed';
@@ -140,5 +174,49 @@
                 }
             });
         });
+
+        //DELETE script
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteForm = document.getElementById('deleteForm');
+
+        if (deleteModal && deleteForm) {
+            // fill in the book when the popup opens
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                if (!trigger) return;
+
+                const id = trigger.getAttribute('data-book-id');
+                const title = trigger.getAttribute('data-book-title');
+                document.getElementById('deleteBookTitle').textContent = title;
+                deleteForm.action = '@Url.Action("Delete", "Books")/' + id;
+            });
+
+            deleteForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const submitBtn = deleteForm.querySelector('button[type="submit"]');
+                submitBtn.disabled = true;
+
+                let message = 'Could not delete this book. Please try again.';
+                try {
+                    const res = await fetch(deleteForm.action, {
+                        method: 'POST',
+                        body: new FormData(deleteForm),
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (!res.ok) {
+                        if (res.status === 409) message = await res.text();
+                        throw new Error();
+                    }
+
+                    location.reload();
+                } catch {
+                    submitBtn.disabled = false;
+                    const instance = bootstrap.Modal.getInstance(deleteModal);
+                    if (instance) instance.hide();
+                    alert(message);
+                }
+            });
+        }
     </script>
 }

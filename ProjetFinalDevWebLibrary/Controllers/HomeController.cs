@@ -6,6 +6,7 @@ namespace ProjetFinalDevWebLibrary.Controllers
 {
     public class HomeController : Controller
     {
+        //page principale rien changer ici
         public IActionResult Index()
         {
             return View();

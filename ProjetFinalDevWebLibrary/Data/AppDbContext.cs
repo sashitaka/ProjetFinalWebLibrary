@@ -24,6 +24,7 @@ namespace ProjetFinalDevWebLibrary.Data
                 .WithMany(c => c.Fines)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            //quand on lance l'app pour la premiere fois ca va creer la seule et unique library card
             builder.Entity<LibraryCard>().HasData(new LibraryCard
             {
                 LibraryCardId = 1,

@@ -6,6 +6,7 @@ namespace ProjetFinalDevWebLibrary.Controllers
 {
     public class LoansController(AppDbContext context) : Controller
     {
+        //action qui montre la liste d'empreunt fait
         public async Task<IActionResult> Index()
         {
             var loans = await context.Loans
@@ -19,6 +20,7 @@ namespace ProjetFinalDevWebLibrary.Controllers
         }
         
 
+        //le boutton borrow qui est dans la liste de livre
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Borrow(int id)
@@ -42,11 +44,14 @@ namespace ProjetFinalDevWebLibrary.Controllers
             }
 
 
+            //get le livre de la DB avec son ID
             var book = await context.Books.FindAsync(id);
             if (book != null)
             {
+                //s'assure que le livre est disponible ou reserver pour pouvoir l'emprunter
                 if (book.Status == Models.Book.BookStatus.Available || book.Status == Models.Book.BookStatus.Reserved)
                 {
+                    //change le status du livre a emprunter et ajoute un nouvel emprunt dans la DB
                     book.Status = Models.Book.BookStatus.Borrowed;
                     context.Loans.Add(new Models.Loan
                     {
@@ -57,8 +62,11 @@ namespace ProjetFinalDevWebLibrary.Controllers
                         Status = Models.Loan.LoanStatus.Active
                     });
 
+                    //sauver
                     await context.SaveChangesAsync();
 
+
+                    //javascript pour garder le front end interactif sans avoir a reload la page
                     if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
                     {
                         return Ok();
@@ -88,8 +96,38 @@ namespace ProjetFinalDevWebLibrary.Controllers
                 loan.Status = Models.Loan.LoanStatus.Returned;
                 loan.ReturnDate = DateTime.Now;
 
+                //Les amendes pour les retards
+                //verification si le livre est belle et bien en retard
+                var daysLate = (loan.ReturnDate.Value - loan.DueDate).Days;
+                if (daysLate > 0)      
+                {
+                    //get la carte de la DB
+                    var libraryCard = await context.LibraryCards.FirstOrDefaultAsync();
+                    if (libraryCard == null)
+                    {
+                        return StatusCode(409, "Aucune library card trouvée");
+                    }
+
+                    //calcul du montant de l'amende et ajout dans la DB
+                    var fine = (loan.ReturnDate.Value - loan.DueDate).Days * 0.25m;
+                    context.Fines.Add(new Models.Fine
+                    {
+                        LoanId = loan.LoanId,
+                        LibraryCardId = libraryCard.LibraryCardId,
+                        Amount = fine,
+                        IsPaid = false
+                    });
+
+                    //ajout de laamende a la balance et desactivation de la carte
+                    libraryCard.Balance += fine;
+                    libraryCard.IsActive = false;
+
+
+                }
+
                 if (loan.Book != null)
                 {
+
                     //chercher la reservfation la plus ancienne pour le livre
                     var nextReservation = await context.Reservations
                         .Where(r => r.BookId == loan.BookId && r.Status == Models.Reservation.ReservationStatus.Pending)
@@ -111,9 +149,11 @@ namespace ProjetFinalDevWebLibrary.Controllers
                     }
                 }
 
+                //sauver
                 await context.SaveChangesAsync();
 
 
+                //javascript pour garder le front end interactif sans avoir a reload la page
                 if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
                 {
                     return Ok();
@@ -126,6 +166,7 @@ namespace ProjetFinalDevWebLibrary.Controllers
             }
         }
 
+        //boutton renew qui est dans la liste d'empreunt
         public async Task<IActionResult> Renew(int id)
         {
             //s'assure que l'empreut existe
@@ -150,7 +191,7 @@ namespace ProjetFinalDevWebLibrary.Controllers
             await context.SaveChangesAsync();
 
 
-            //JSon pour que l'update des jours sur la page se fasse sans reload la page
+            //javacript pour garder le front end interactif sans avoir a reload la page
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
             {
                 var daysLeft = (loan.DueDate.Date - DateTime.Today).Days;

@@ -1,0 +1,69 @@
+﻿@using System.Globalization
+@using ProjetFinalDevWebLibrary.Models
+@model Book
+
+@{
+    ViewData["Title"] = "Add Book";
+    var success = TempData["Success"] as string;
+}
+
+<section class="page-header">
+    <div class="container">
+        <h1 class="page-title">Add a <span class="gradient-text">Book</span></h1>
+        <p class="page-subtitle">Add a new book to the catalog. New books start as Available.</p>
+    </div>
+</section>
+
+<section class="books-section">
+    <div class="container">
+        <div class="add-book-panel">
+
+            @if (!string.IsNullOrEmpty(success))
+            {
+                <div class="pay-alert pay-alert-success">@success</div>
+            }
+
+            <div class="data-panel">
+                <form asp-controller="Books" asp-action="Create" method="post" novalidate>
+
+                    <div class="pay-field">
+                        <label asp-for="Title" class="pay-label">Title</label>
+                        <input asp-for="Title" class="pay-input" maxlength="200"
+                               placeholder="e.g. The Hobbit" autocomplete="off" />
+                        <span asp-validation-for="Title" class="field-error"></span>
+                    </div>
+
+                    <div class="pay-field">
+                        <label asp-for="Author" class="pay-label">Author</label>
+                        <input asp-for="Author" class="pay-input" maxlength="150"
+                               placeholder="e.g. J.R.R. Tolkien" autocomplete="off" />
+                        <span asp-validation-for="Author" class="field-error"></span>
+                    </div>
+
+                    <div class="pay-field">
+                        <label asp-for="Category" class="pay-label">Category</label>
+                        <input asp-for="Category" class="pay-input" maxlength="100"
+                               placeholder="e.g. Fantasy" autocomplete="off" />
+                        <span asp-validation-for="Category" class="field-error"></span>
+                    </div>
+
+                    <div class="pay-field">
+                        <label for="Price" class="pay-label">Price</label>
+                        <div class="pay-amount-wrap">
+                            <span class="pay-currency">$</span>
+                            <input type="number" name="Price" id="Price" class="pay-input pay-amount-input"
+                                   step="0.01" min="0" placeholder="0.00"
+                                   value="@(Model.Price > 0m ? Model.Price.ToString("0.00", CultureInfo.InvariantCulture) : "")" />
+                        </div>
+                        <span asp-validation-for="Price" class="field-error"></span>
+                    </div>
+
+                    <div class="form-actions">
+                        <a asp-controller="Books" asp-action="Index" class="btn btn-ghost">Back to books</a>
+                        <button type="submit" class="btn btn-glow">Add book</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

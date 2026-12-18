@@ -1,0 +1,171 @@
+﻿@using System.Globalization
+@using ProjetFinalDevWebLibrary.Models
+@model LibraryCard?
+
+@{
+    ViewData["Title"] = "Payments";
+
+    var card = Model;
+    var unpaidFines = card?.Fines.Where(f => !f.IsPaid).OrderBy(f => f.FineId).ToList()
+                      ?? new List<Fine>();
+
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+    var owes = card != null && card.Balance > 0m;
+}
+
+<section class="page-header">
+    <div class="container">
+        <h1 class="page-title">Make a <span class="gradient-text">Payment</span></h1>
+        <p class="page-subtitle">Pay a specific fine or enter your own amount.</p>
+    </div>
+</section>
+
+<section class="books-section">
+    <div class="container">
+
+        @if (!string.IsNullOrEmpty(success))
+        {
+            <div class="pay-alert pay-alert-success">@success</div>
+        }
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="pay-alert pay-alert-error">@error</div>
+        }
+
+        @if (card == null)
+        {
+            <div class="empty-state">
+                <div class="empty-icon">💳</div>
+                <h3>No library card found</h3>
+                <p>The card is created the first time the app starts.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+
+                <!-- Payment form -->
+                <div class="col-12 col-lg-7">
+                    <div class="data-panel">
+                        <div class="data-panel-header">
+                            <h3>Payment details</h3>
+                        </div>
+
+                        @if (!owes)
+                        {
+                            <div class="empty-state mb-0">
+                                <div class="empty-icon">✅</div>
+                                <h3>You're all settled</h3>
+                                <p>You don't owe anything right now.</p>
+                                <a asp-controller="LibraryCards" asp-action="Index" class="btn btn-ghost">View my card</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <form asp-controller="Payments" asp-action="Pay" method="post" id="payForm">
+
+                                <div class="pay-field">
+                                    <label for="fineSelect" class="pay-label">What do you want to pay?</label>
+                                    <select name="fineId" id="fineSelect" class="pay-input">
+                                        <option value="" data-label="">Custom amount</option>
+                                        @foreach (var fine in unpaidFines)
+                                        {
+                                            <option value="@fine.FineId" data-label="@fine.Amount.ToString("C")">
+                                                @(fine.Loan?.Book?.Title ?? "Fine") — @fine.Amount.ToString("C") (Loan #@fine.LoanId)
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="pay-field" id="customAmountGroup">
+                                    <label for="amountInput" class="pay-label">Amount</label>
+                                    <div class="pay-amount-wrap">
+                                        <span class="pay-currency">$</span>
+                                        <input type="number" name="amount" id="amountInput"
+                                               class="pay-input pay-amount-input"
+                                               step="0.01" min="0.01"
+                                               max="@card.Balance.ToString("0.00", CultureInfo.InvariantCulture)"
+                                               placeholder="0.00" required />
+                                    </div>
+                                    <span class="pay-hint">You owe @card.Balance.ToString("C"). You can't pay more than that.</span>
+                                </div>
+
+                                <p class="pay-total" id="payTotal"></p>
+
+                                <button type="submit" class="btn btn-glow pay-submit">Pay now</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="col-12 col-lg-5">
+                    <div class="data-panel">
+                        <div class="data-panel-header">
+                            <h3>Summary</h3>
+                        </div>
+
+                        <div class="pay-summary-row">
+                            <span class="loan-label">Amount owed</span>
+                            <span class="pay-summary-big @(owes ? "text-warning-soft" : "")">@card.Balance.ToString("C")</span>
+                        </div>
+                        <div class="pay-summary-row">
+                            <span class="loan-label">Unpaid fines</span>
+                            <span class="pay-summary-value">@unpaidFines.Count</span>
+                        </div>
+                        <div class="pay-summary-row">
+                            <span class="loan-label">Card status</span>
+                            @if (card.IsActive)
+                            {
+                                <span class="status-badge status-available">Active</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge status-lost">Inactive</span>
+                            }
+                        </div>
+
+                        @if (!card.IsActive)
+                        {
+                            <p class="pay-hint mt-3">Your card is inactive. It will be reactivated once your balance reaches $0.00.</p>
+                        }
+
+                        <a asp-controller="LibraryCards" asp-action="Index" class="btn btn-ghost w-100 mt-3">View payment history</a>
+                    </div>
+                </div>
+
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        const fineSelect = document.getElementById('fineSelect');
+        const customGroup = document.getElementById('customAmountGroup');
+        const amountInput = document.getElementById('amountInput');
+        const payTotal = document.getElementById('payTotal');
+
+        function updatePayForm() {
+            if (!fineSelect || !customGroup || !amountInput || !payTotal) return;
+
+            const custom = fineSelect.value === '';
+            customGroup.classList.toggle('d-none', !custom);
+            amountInput.disabled = !custom;
+            amountInput.required = custom;
+
+            if (custom) {
+                payTotal.textContent = '';
+            } else {
+                const option = fineSelect.options[fineSelect.selectedIndex];
+                payTotal.textContent = 'You will pay ' + option.getAttribute('data-label');
+            }
+        }
+
+        if (fineSelect) {
+            fineSelect.addEventListener('change', updatePayForm);
+            updatePayForm();
+        }
+    </script>
+}
